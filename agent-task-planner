@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AI Agent 任务规划看板</title>
+    <!-- 使用现代化的字体和样式 -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz@14..32&display=swap" rel="stylesheet" />
+    <style>
+        /* ---------- 全局重置与变量 ---------- */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --bg: #f0f4ff;
+            --card-bg: #ffffff;
+            --primary: #4f46e5;
+            --primary-light: #818cf8;
+            --text: #1e1b4b;
+            --text-secondary: #6b7280;
+            --border: #e5e7eb;
+            --shadow: 0 20px 60px rgba(79, 70, 229, 0.10);
+            --radius: 24px;
+            --radius-sm: 12px;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: var(--bg);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+        }
+
+        /* ---------- 主卡片 ---------- */
+        .container {
+            max-width: 720px;
+            width: 100%;
+            background: var(--card-bg);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            padding: 40px 36px;
+            transition: all 0.2s ease;
+        }
+
+        /* ---------- 头部：学号姓名（核心要求） ---------- */
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding-bottom: 20px;
+            border-bottom: 2px solid var(--border);
+            margin-bottom: 28px;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        .identity {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .avatar {
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--primary), var(--primary-light));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #fff;
+            font-weight: 700;
+            font-size: 20px;
+        }
+
+        .identity-text {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .identity-text .name {
+            font-size: 20px;
+            font-weight: 700;
+            color: var(--text);
+        }
+
+        .identity-text .student-id {
+            font-size: 14px;
+            color: var(--text-secondary);
+            letter-spacing: 0.5px;
+        }
+
+        .badge {
+            background: var(--primary);
+            color: #fff;
+            font-size: 12px;
+            font-weight: 600;
+            padding: 6px 16px;
+            border-radius: 100px;
+            letter-spacing: 0.3px;
+        }
+
+        /* ---------- 前沿概念标签 ---------- */
+        .concept-tag {
+            display: inline-block;
+            background: #eef2ff;
+            color: var(--primary);
+            font-size: 12px;
+            font-weight: 600;
+            padding: 4px 14px;
+            border-radius: 100px;
+            margin-bottom: 16px;
+        }
+
+        /* ---------- 输入区 ---------- */
+        .input-area {
+            margin: 24px 0 28px 0;
+        }
+
+        .input-row {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .input-row input {
+            flex: 1;
+            min-width: 200px;
+            padding: 14px 18px;
+            border: 2px solid var(--border);
+            border-radius: var(--radius-sm);
+            font-size: 15px;
+            font-family: inherit;
+            outline: none;
+            transition: 0.2s;
+            background: #fafbff;
+        }
+
+        .input-row input:focus {
+            border-color: var(--primary);
+            background: #fff;
+            box-shadow: 0 0 0 4px rgba(79, 70, 229, 0.08);
+        }
+
+        .input-row button {
+            padding: 14px 32px;
+            background: var(--primary);
+            color: #fff;
+            border: none;
+            border-radius: var(--radius-sm);
+            font-size: 15px;
+            font-weight: 600;
+            font-family: inherit;
+            cursor: pointer;
+            transition: 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            white-space: nowrap;
+        }
+
+        .input-row button:hover {
+            background: #4338ca;
+            transform: translateY(-2px);
+            box-shadow: 0 8px 24px rgba(79, 70, 229, 0.25);
+        }
+
+        .input-row button:active {
+            transform: translateY(0);
+        }
+
+        .input-row button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        /* ---------- 规划结果输出 ---------- */
+        .plan-output {
+            background: #fafbff;
+            border-radius: var(--radius-sm);
+            padding: 24px 24px 20px 24px;
+            border: 1px solid var(--border);
+            min-height: 160px;
+            transition: 0.3s;
+        }
+
+        .plan-output .placeholder {
+            color: var(--text-secondary);
+            font-size: 14px;
+            text-align: center;
+            padding: 28px 0;
+        }
+
+        .plan-output .placeholder span {
+            display: block;
+            margin-top: 8px;
+            font-size: 32px;
+        }
+
+        /* 任务列表 */
+        .task-list {
+            list-style: none;
+            padding: 0;
+        }
+
+        .task-list li {
+            display: flex;
+            align-items: flex-start;
+            gap: 14px;
+            padding: 14px 0;
+            border-bottom: 1px solid var(--border);
+            font-size: 15px;
+            color: var(--text);
+            line-height: 1.5;
+        }
+
+        .task-list li:last-child {
+            border-bottom: none;
+        }
+
+        .task-list .step-num {
+            background: var(--primary);
+            color: #fff;
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 13px;
+            font-weight: 700;
+            flex-shrink: 0;
+            margin-top: 1px;
+        }
+
+        .task-list .task-content {
+            flex: 1;
+        }
+
+        .task-list .task-content .desc {
+            font-weight: 500;
+        }
+
+        .task-list .task-content .meta {
+            font-size: 13px;
+            color: var(--text-secondary);
+            margin-top: 2px;
+        }
+
+        /* ---------- 加载动画 ---------- */
+        .loading-dots::after {
+            content: '';
+            animation: dots 1.2s steps(3, end) infinite;
+        }
+
+        @keyframes dots {
+            0% { content: ''; }
+            33% { content: '.'; }
+            66% { content: '..'; }
+            100% { content: '...'; }
+        }
+
+        /* ---------- 响应式 ---------- */
+        @media (max-width: 500px) {
+            .container { padding: 24px 18px; }
+            .header { flex-direction: column; align-items: flex-start; }
+            .badge { align-self: flex-start; }
+            .input-row input { min-width: 140px; }
+            .input-row button { width: 100%; justify-content: center; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+
+    <!-- ===== 头部：学号 + 姓名（必须显示） ===== -->
+    <div class="header">
+        <div class="identity">
+            <div class="avatar">李</div>
+            <div class="identity-text">
+                <span class="name">李明</span>
+                <span class="student-id">学号：20240101001</span>
+            </div>
+        </div>
+        <span class="badge">AI Agent · 2026</span>
+    </div>
+
+    <!-- ===== 前沿概念标识 ===== -->
+    <div class="concept-tag">🧠 前沿方向：LLM 任务规划 (Task Planning)</div>
+
+    <!-- ===== 输入区 ===== -->
+    <div class="input-area">
+        <div class="input-row">
+            <input
+            type="text"
+            id="taskInput"
+            placeholder="输入一个复杂任务，例如：举办一场校园AI沙龙"
+            value="开发一个 AI 驱动的学习助手"
+            />
+            <button id="planBtn">🚀 生成规划</button>
+        </div>
+    </div>
+
+    <!-- ===== 规划结果展示区 ===== -->
+    <div class="plan-output" id="planOutput">
+        <div class="placeholder" id="placeholder">
+            输入任务后点击「生成规划」
+            <span>✨</span>
+        </div>
+        <div id="resultArea" style="display: none;">
+            <ul class="task-list" id="taskList"></ul>
+        </div>
+    </div>
+
+</div>
+
+<script>
+    (function() {
+        // ---------- DOM 引用 ----------
+        const taskInput = document.getElementById('taskInput');
+        const planBtn = document.getElementById('planBtn');
+        const planOutput = document.getElementById('planOutput');
+        const placeholder = document.getElementById('placeholder');
+        const resultArea = document.getElementById('resultArea');
+        const taskList = document.getElementById('taskList');
+
+        // ---------- 模拟 AI 任务规划（核心逻辑） ----------
+        // 这是一个模拟的"思维链"，体现 AI Agent 的任务分解能力
+        function generatePlan(taskText) {
+            // 基于关键词做简单的规划生成，模拟 LLM 的推理过程
+            const lower = taskText.toLowerCase();
+            let steps = [];
+
+            // 预置几类常见任务的规划模板（展示智能分解）
+            if (lower.includes('学习') || lower.includes('助手') || lower.includes('教育')) {
+                steps = [
+                    '需求分析：明确目标用户群体和学习场景',
+                    '知识图谱构建：梳理学科核心知识点及关联',
+                    '交互设计：设计对话式学习界面与反馈机制',
+                    'AI模型集成：接入大语言模型并定制教育提示词',
+                    '测试优化：小范围试用，收集数据并迭代'
+                ];
+            } else if (lower.includes('沙龙') || lower.includes('活动') || lower.includes('举办')) {
+                steps = [
+                    '策划主题：确定沙龙核心议题与嘉宾方向',
+                    '资源筹备：场地、预算、宣传物料准备',
+                    '嘉宾邀约：联系相关领域专家并确认时间',
+                    '宣传推广：通过社群、海报等方式招募参与者',
+                    '现场执行：流程把控、互动环节设计',
+                    '复盘总结：收集反馈，输出活动总结报告'
+                ];
+            } else if (lower.includes('创业') || lower.includes('产品') || lower.includes('开发')) {
+                steps = [
+                    '市场调研：分析竞品与用户痛点',
+                    '核心功能定义：确定 MVP 最小可行产品范围',
+                    '技术选型：评估前后端框架及部署方案',
+                    '迭代开发：采用敏捷方式快速交付原型',
+                    '用户验证：收集早期用户反馈并调整方向'
+                ];
+            } else {
+                // 通用规划模板 —— 体现通用问题解决能力
+                steps = [
+                    '问题界定：明确任务目标与约束条件',
+                    '信息搜集：获取相关背景知识与数据',
+                    '方案设计：提出多个可行性方案并进行评估',
+                    '执行实施：按照最优方案分阶段推进',
+                    '结果评估：监控执行效果，必要时调整策略'
+                ];
+            }
+
+            // 为每一步加上时间估算（增加真实感）
+            return steps.map((desc, index) => ({
+                id: index + 1,
+                description: desc,
+                estimatedTime: ['1h', '2h', '1.5h', '3h', '1h'][index % 5]
+            }));
+        }
+
+        // ---------- 渲染规划结果 ----------
+        function renderPlan(taskText) {
+            // 1. 生成规划步骤
+            const planSteps = generatePlan(taskText);
+
+            // 2. 清空并重新填充任务列表
+            taskList.innerHTML = '';
+            planSteps.forEach(step => {
+                const li = document.createElement('li');
+                li.innerHTML = `
+                    <span class="step-num">${step.id}</span>
+                    <div class="task-content">
+                        <div class="desc">${step.description}</div>
+                        <div class="meta">⏱ 预估 ${step.estimatedTime}</div>
+                    </div>
+                `;
+                taskList.appendChild(li);
+            });
+
+            // 3. 切换显示：隐藏占位，显示结果
+            placeholder.style.display = 'none';
+            resultArea.style.display = 'block';
+        }
+
+        // ---------- 处理生成按钮点击（模拟异步AI调用） ----------
+        function handlePlanGeneration() {
+            const task = taskInput.value.trim();
+            if (!task) {
+                // 简单提示：如果为空则填入示例
+                taskInput.value = '举办一场校园AI沙龙';
+                return handlePlanGeneration();
+            }
+
+            // 按钮禁用 + 加载状态
+            planBtn.disabled = true;
+            planBtn.textContent = '⏳ 规划中';
+
+            // 显示加载占位
+            placeholder.style.display = 'block';
+            placeholder.innerHTML = 'AI Agent 正在拆解任务<span class="loading-dots"></span>';
+            resultArea.style.display = 'none';
+
+            // 模拟网络延迟 (300~600ms)，体现 AI 推理过程
+            const delay = 300 + Math.random() * 300;
+            setTimeout(() => {
+                renderPlan(task);
+                // 恢复按钮
+                planBtn.disabled = false;
+                planBtn.textContent = '🚀 生成规划';
+            }, delay);
+        }
+
+        // ---------- 事件绑定 ----------
+        planBtn.addEventListener('click', handlePlanGeneration);
+
+        // 按 Enter 键触发生成
+        taskInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                planBtn.click();
+            }
+        });
+
+        // ---------- 页面加载后自动执行一次，展示效果 ----------
+        window.addEventListener('DOMContentLoaded', () => {
+            // 延迟一点点执行，让页面渲染完成
+            setTimeout(() => {
+                planBtn.click();
+            }, 200);
+        });
+
+    })();
+</script>
+
+</body>
+</html>
